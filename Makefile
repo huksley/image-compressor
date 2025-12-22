@@ -22,12 +22,11 @@ BUILD_DIR = bin
 BINARY_NAME = $(APP_NAME)-$(GOOS)-$(ARCH)$(BINARY_SUFFIX)
 OUTPUT_PATH = $(BUILD_DIR)/$(BINARY_NAME)
 
-# Cross-compilation flag
-# Note: For image-compressor, we need CGO for libvips, so we always enable it
-# but warn when cross-compiling as libvips must be available for target platform
-CGO_FLAG = CGO_ENABLED=1
-ifneq ($(GOOS)-$(ARCH), $(HOST_GOOS)-$(HOST_GOARCH))
-    $(warning Cross-compiling to $(GOOS)-$(ARCH). Ensure libvips is available for the target platform.)
+# Cross-compilation flag (disable CGO for simplicity in cross-compiling)
+CGO_FLAG = CGO_ENABLED=0
+# Enable CGO only if building for the host OS/ARCH
+ifeq ($(GOOS)-$(ARCH), $(HOST_GOOS)-$(HOST_GOARCH))
+	CGO_FLAG = CGO_ENABLED=1
 endif
 
 # Other variables
