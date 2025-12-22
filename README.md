@@ -1,31 +1,206 @@
-# Golang Image Compression Lambda
+# Golang Image Compression HTTP Service
 
 ## Overview
 
-> This project includes the necessary Go files and generation scripts to build a simple Lambda function for compressing images with [bimg](https://github.com/h2non/bimg)
+> This project is an HTTP service for compressing images with [bimg](https://github.com/h2non/bimg) (libvips wrapper)
 
-## Includes
+The service listens on port 8080 (configurable via `PORT` environment variable) and provides endpoints for image compression and health checks.
 
-- Dockerfile for generating the `.zip` to be uploaded to AWS Lambda
-- main.go for handling form-data file uploads
+## Features
 
-## Build Steps
+- Fast image compression using libvips
+- Support for PNG and JPEG formats
+- Metadata stripping for reduced file size
+- RESTful API with JSON responses
+- Health check endpoint
+- Comprehensive test coverage
 
-- `docker build --platform linux/amd64 -t docker-image_compressor:compressor .`
-- `docker run -it {container_id} /bin/bash`
-- `docker cp {image_id}:/var/task/image-compressor.zip ~/{some_location_on_machine}`
-- upload newly created `.zip` to AWS Lambda using:
-  - x86_64 architecture
-  - Amazon Linux 2023 runtime
+## Prerequisites
 
-## Payload
+- Go 1.21 or higher
+- libvips development library
 
-**request method:** `POST`
+### Installing libvips
 
-**body:**: `form-data`
+**macOS:**
+```bash
+brew install vips
+```
 
-**accepted_key_value_pair:**
+**Ubuntu/Debian:**
+```bash
+apt-get install libvips-dev
+```
 
-- `upload`: `<File>`
+**Fedora/RHEL:**
+```bash
+dnf install vips-devel
+```
 
-**response:** `b64 image data`
+## Quick Start
+
+### Using Make (Recommended)
+
+```bash
+# Install dependencies
+make deps
+
+# Run tests
+make test
+
+# Build and run
+make run
+
+# Or build separately
+make build
+./image-compressor
+```
+
+### Manual Build
+
+```bash
+# Install dependencies
+go mod download
+
+# Run tests
+go test -v ./...
+
+# Build
+go build -o image-compressor .
+
+# Run
+./image-compressor
+```
+
+## API Endpoints
+
+### POST /compress
+
+Compress an image file.
+
+**Request:**
+- Method: `POST`
+- Content-Type: `multipart/form-data`
+- Body: Form field named `upload` with image file
+
+**Response:**
+```json
+{
+  "image": "<base64-encoded-compressed-image>",
+  "content_type": "image/png",
+  "size": 12345
+}
+```
+
+**Error Response:**
+```json
+{
+  "error": "error message"
+}
+```
+
+**Example using curl:**
+```bash
+curl -X POST http://localhost:8080/compress \
+  -F "upload=@/path/to/image.png"
+```
+
+**Example using curl to save compressed image:**
+```bash
+curl -X POST http://localhost:8080/compress \
+  -F "upload=@/path/to/image.png" | \
+  jq -r '.image' | base64 -d > compressed.png
+```
+
+### GET /health
+
+Health check endpoint.
+
+**Response:**
+```json
+{
+  "status": "healthy"
+}
+```
+
+## Configuration
+
+The service can be configured using environment variables:
+
+- `PORT` - HTTP port to listen on (default: 8080)
+- `LD_LIBRARY_PATH` - Path to shared libraries (automatically set for libvips)
+
+**Example:**
+```bash
+PORT=9090 ./image-compressor
+```
+
+## Docker Support
+
+### Build Docker Image
+
+```bash
+make docker-build
+```
+
+Or manually:
+```bash
+docker build --platform linux/amd64 -t image-compressor:latest .
+```
+
+### Run Docker Container
+
+```bash
+make docker-run
+```
+
+Or manually:
+```bash
+docker run -p 8080:8080 image-compressor:latest
+```
+
+## Testing
+
+### Run all tests
+```bash
+make test
+```
+
+### Run tests with coverage
+```bash
+make test-coverage
+```
+
+### Run quick test
+```bash
+make test-quick
+```
+
+## Development
+
+### Available Make targets
+
+Run `make help` to see all available targets:
+
+```
+make all            # Run tests and build (default)
+make build          # Build the application binary
+make test           # Run all tests
+make test-coverage  # Run tests with coverage report
+make run            # Build and run the application
+make clean          # Remove build artifacts
+make fmt            # Format Go code
+make lint           # Run linter
+make docker-build   # Build Docker image
+make docker-run     # Run Docker container
+```
+
+## Limitations
+
+- Maximum upload size: 10MB
+- Maximum compressed image size: 6MB
+- Supported formats: PNG, JPEG
+
+## License
+
+MIT
