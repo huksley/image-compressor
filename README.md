@@ -58,23 +58,41 @@ make build
 
 ### Cross-Platform Builds
 
-The Makefile automatically detects your OS and architecture and builds accordingly. You can also build for specific platforms:
+The Makefile automatically detects your OS and architecture. However, **cross-compiling with CGO (required for libvips) is complex**.
+
+#### Recommended: Docker-Based Cross-Compilation
+
+For reliable cross-platform builds, use Docker:
 
 ```bash
-# Build for specific platform
-make build GOOS=linux ARCH=amd64
+# Build for Linux AMD64 (extracts binary to bin/)
+make docker-build-linux-amd64
 
-# Or use convenient shortcuts
-make build-linux-amd64      # Linux AMD64
-make build-linux-arm64      # Linux ARM64
-make build-darwin-amd64     # macOS Intel
-make build-darwin-arm64     # macOS Apple Silicon
-make build-windows-amd64    # Windows AMD64
-make build-windows-arm64    # Windows ARM64
+# Build for Linux ARM64 (creates Docker image)
+make docker-build-linux-arm64
 
-# Build for all platforms at once
-make build-all
+# Build multi-platform Docker image
+make docker-build-all-platforms
 ```
+
+#### Advanced: Native Cross-Compilation
+
+Native cross-compilation requires proper CGO toolchain setup and is **not recommended** for most users. If you must attempt it:
+
+```bash
+# Will fail unless you have cross-compilation toolchain configured
+make build GOOS=linux ARCH=amd64 FORCE_CROSS=1
+```
+
+**Why cross-compilation is difficult:**
+- Requires libvips development libraries for the target platform
+- Needs C cross-compiler configured for target architecture
+- Complex linker and header path configuration
+
+**Better alternatives:**
+1. Build on the target platform directly
+2. Use Docker builds (recommended)
+3. Use CI/CD with platform-specific runners
 
 All binaries are placed in the `bin/` directory with the naming pattern: `image-compressor-<os>-<arch>`
 
