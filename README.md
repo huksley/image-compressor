@@ -48,13 +48,35 @@ make deps
 # Run tests
 make test
 
-# Build and run
+# Build and run (for your current platform)
 make run
 
 # Or build separately
 make build
-./image-compressor
+./bin/image-compressor-<os>-<arch>
 ```
+
+### Cross-Platform Builds
+
+The Makefile automatically detects your OS and architecture and builds accordingly. You can also build for specific platforms:
+
+```bash
+# Build for specific platform
+make build GOOS=linux ARCH=amd64
+
+# Or use convenient shortcuts
+make build-linux-amd64      # Linux AMD64
+make build-linux-arm64      # Linux ARM64
+make build-darwin-amd64     # macOS Intel
+make build-darwin-arm64     # macOS Apple Silicon
+make build-windows-amd64    # Windows AMD64
+make build-windows-arm64    # Windows ARM64
+
+# Build for all platforms at once
+make build-all
+```
+
+All binaries are placed in the `bin/` directory with the naming pattern: `image-compressor-<os>-<arch>`
 
 ### Manual Build
 

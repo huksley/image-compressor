@@ -1,18 +1,72 @@
-.PHONY: all build test run clean docker-build docker-run help
+.PHONY: all build build-linux-amd64 build-linux-arm64 build-darwin-amd64 build-darwin-arm64 build-windows-amd64 build-windows-arm64 build-all test test-coverage test-quick run run-only run-direct run-port clean docker-build docker-run help deps fmt lint dev bench vuln-check
 
-# Variables
-BINARY_NAME=image-compressor
-DOCKER_IMAGE=image-compressor:latest
-PORT=8080
+# Go parameters
+GO = go
+APP_NAME = image-compressor
+
+# Build parameters - Default to host OS/ARCH, allow overrides
+HOST_GOOS := $(shell $(GO) env GOOS)
+HOST_GOARCH := $(shell $(GO) env GOARCH)
+GOOS ?= $(HOST_GOOS)
+ARCH ?= $(HOST_GOARCH)
+
+# Determine binary suffix for Windows
+ifeq ($(GOOS), windows)
+    BINARY_SUFFIX = .exe
+else
+    BINARY_SUFFIX =
+endif
+
+# Target directories
+BUILD_DIR = bin
+BINARY_NAME = $(APP_NAME)-$(GOOS)-$(ARCH)$(BINARY_SUFFIX)
+OUTPUT_PATH = $(BUILD_DIR)/$(BINARY_NAME)
+
+# Cross-compilation flag
+# Note: For image-compressor, we need CGO for libvips, so we always enable it
+# but warn when cross-compiling as libvips must be available for target platform
+CGO_FLAG = CGO_ENABLED=1
+ifneq ($(GOOS)-$(ARCH), $(HOST_GOOS)-$(HOST_GOARCH))
+    $(warning Cross-compiling to $(GOOS)-$(ARCH). Ensure libvips is available for the target platform.)
+endif
+
+# Other variables
+DOCKER_IMAGE = $(APP_NAME):latest
+PORT = 8080
 
 # Default target
 all: test build
 
-# Build the application
+# Build the application for the specified GOOS/ARCH
 build:
-	@echo "Building $(BINARY_NAME)..."
-	go build -o $(BINARY_NAME) .
-	@echo "Build complete: $(BINARY_NAME)"
+	@echo "Building for GOOS=$(GOOS) GOARCH=$(ARCH)..."
+	@echo "Host platform: $(HOST_GOOS)/$(HOST_GOARCH)"
+	@mkdir -p $(BUILD_DIR)
+	$(CGO_FLAG) GOOS=$(GOOS) GOARCH=$(ARCH) $(GO) build -o $(OUTPUT_PATH) .
+	@echo "Build complete: $(OUTPUT_PATH)"
+
+# Specific platform build targets
+build-linux-amd64:
+	$(MAKE) build GOOS=linux ARCH=amd64
+
+build-linux-arm64:
+	$(MAKE) build GOOS=linux ARCH=arm64
+
+build-darwin-amd64:
+	$(MAKE) build GOOS=darwin ARCH=amd64
+
+build-darwin-arm64:
+	$(MAKE) build GOOS=darwin ARCH=arm64
+
+build-windows-amd64:
+	$(MAKE) build GOOS=windows ARCH=amd64
+
+build-windows-arm64:
+	$(MAKE) build GOOS=windows ARCH=arm64
+
+# Build for all common platforms
+build-all: build-linux-amd64 build-linux-arm64 build-darwin-amd64 build-darwin-arm64 build-windows-amd64 build-windows-arm64
+	@echo "All platform builds complete!"
 
 # Run tests
 test:
@@ -29,12 +83,17 @@ test-coverage:
 # Run the application
 run: build
 	@echo "Starting $(BINARY_NAME) on port $(PORT)..."
-	./$(BINARY_NAME)
+	$(OUTPUT_PATH)
 
 # Run without building (assumes binary exists)
 run-only:
 	@echo "Starting $(BINARY_NAME) on port $(PORT)..."
-	./$(BINARY_NAME)
+	$(OUTPUT_PATH)
+
+# Run the application directly using go run (no build required)
+run-direct:
+	@echo "Running the application using go run (PORT env var can be used)..."
+	$(GO) run .
 
 # Install dependencies
 deps:
@@ -57,9 +116,9 @@ lint:
 	fi
 
 # Run the application with custom port
-run-port:
+run-port: build
 	@echo "Starting $(BINARY_NAME) on port $(PORT)..."
-	PORT=$(PORT) ./$(BINARY_NAME)
+	PORT=$(PORT) $(OUTPUT_PATH)
 
 # Build Docker image
 docker-build:
@@ -75,7 +134,7 @@ docker-run:
 # Clean build artifacts
 clean:
 	@echo "Cleaning up..."
-	rm -f $(BINARY_NAME)
+	rm -rf $(BUILD_DIR)
 	rm -f coverage.out coverage.html
 	rm -f image-compressor.zip
 	@echo "Clean complete"
@@ -111,29 +170,50 @@ vuln-check:
 
 # Help target
 help:
+	@echo "Image Compressor Makefile"
+	@echo ""
+	@echo "Host Platform: $(HOST_GOOS)/$(HOST_GOARCH)"
+	@echo "Target Platform: $(GOOS)/$(ARCH)"
+	@echo ""
 	@echo "Available targets:"
-	@echo "  all            - Run tests and build (default)"
-	@echo "  build          - Build the application binary"
-	@echo "  test           - Run all tests"
-	@echo "  test-coverage  - Run tests with coverage report"
-	@echo "  run            - Build and run the application"
-	@echo "  run-only       - Run existing binary without building"
-	@echo "  run-port       - Run with custom port (use PORT=XXXX)"
-	@echo "  deps           - Install/update dependencies"
-	@echo "  fmt            - Format Go code"
-	@echo "  lint           - Run linter (requires golangci-lint)"
-	@echo "  docker-build   - Build Docker image"
-	@echo "  docker-run     - Run Docker container"
-	@echo "  clean          - Remove build artifacts"
-	@echo "  dev            - Run in development mode with auto-reload (requires air)"
-	@echo "  test-quick     - Run a single quick test"
-	@echo "  bench          - Run benchmark tests"
-	@echo "  vuln-check     - Check for security vulnerabilities"
-	@echo "  help           - Show this help message"
+	@echo "  all                  - Run tests and build (default)"
+	@echo "  build                - Build the application binary for target platform"
+	@echo "  build-linux-amd64    - Build for Linux AMD64"
+	@echo "  build-linux-arm64    - Build for Linux ARM64"
+	@echo "  build-darwin-amd64   - Build for macOS Intel"
+	@echo "  build-darwin-arm64   - Build for macOS Apple Silicon"
+	@echo "  build-windows-amd64  - Build for Windows AMD64"
+	@echo "  build-windows-arm64  - Build for Windows ARM64"
+	@echo "  build-all            - Build for all platforms"
+	@echo "  test                 - Run all tests"
+	@echo "  test-coverage        - Run tests with coverage report"
+	@echo "  run                  - Build and run the application"
+	@echo "  run-only             - Run existing binary without building"
+	@echo "  run-direct           - Run using 'go run' (no build)"
+	@echo "  run-port             - Build and run with custom port (use PORT=XXXX)"
+	@echo "  deps                 - Install/update dependencies"
+	@echo "  fmt                  - Format Go code"
+	@echo "  lint                 - Run linter (requires golangci-lint)"
+	@echo "  docker-build         - Build Docker image"
+	@echo "  docker-run           - Run Docker container"
+	@echo "  clean                - Remove build artifacts"
+	@echo "  dev                  - Run in development mode with auto-reload (requires air)"
+	@echo "  test-quick           - Run a single quick test"
+	@echo "  bench                - Run benchmark tests"
+	@echo "  vuln-check           - Check for security vulnerabilities"
+	@echo "  help                 - Show this help message"
+	@echo ""
+	@echo "Build Variables:"
+	@echo "  GOOS=<os>            - Target operating system (linux, darwin, windows)"
+	@echo "  ARCH=<arch>          - Target architecture (amd64, arm64)"
+	@echo "  PORT=<port>          - Server port (default: 8080)"
 	@echo ""
 	@echo "Examples:"
-	@echo "  make build"
-	@echo "  make test"
-	@echo "  make run"
-	@echo "  make PORT=9090 run-port"
-	@echo "  make docker-build"
+	@echo "  make build                          # Build for current platform"
+	@echo "  make build GOOS=linux ARCH=amd64    # Build for Linux AMD64"
+	@echo "  make build-darwin-arm64             # Build for macOS Apple Silicon"
+	@echo "  make build-all                      # Build for all platforms"
+	@echo "  make test                           # Run tests"
+	@echo "  make run                            # Build and run"
+	@echo "  make PORT=9090 run-port             # Run on custom port"
+	@echo "  make docker-build                   # Build Docker image"
