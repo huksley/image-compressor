@@ -1,5 +1,5 @@
 .aws-sam
-go.sum
+#go.sum
 bin/
 coverage.out
 coverage.html
