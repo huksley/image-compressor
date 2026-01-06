@@ -94,7 +94,31 @@ go build -o image-compressor .
 ./image-compressor
 ```
 
-## API Endpoints
+## Usage
+
+### Web Interface
+
+The easiest way to use the service is through the built-in web interface:
+
+1. Start the service: `make run` or `./image-compressor`
+2. Open your browser to `http://localhost:8080`
+3. Upload an image using the web form or drag and drop
+4. View the compression results and download the compressed image
+
+The web interface has zero external dependencies - all HTML, CSS, and JavaScript are embedded in the binary.
+
+**Features:**
+- Drag and drop support
+- Side-by-side comparison of original and compressed images
+- Real-time compression statistics
+- Download compressed images
+- Mobile responsive design
+
+### API Endpoints
+
+#### GET /
+
+Serves the web interface for image compression.
 
 ### POST /compress
 
