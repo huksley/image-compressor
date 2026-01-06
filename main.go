@@ -606,7 +606,11 @@ func main() {
 	http.HandleFunc("/health", healthHandler)
 
 	// Start the server
-	addr := fmt.Sprintf(":%s", port)
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "0.0.0.0"
+	}
+	addr := fmt.Sprintf("%s:%s", host, port)
 	log.Printf("Image compression service starting on port %s", port)
 	log.Printf("Endpoints:")
 	log.Printf("  GET  /         - web interface")

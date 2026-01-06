@@ -1,4 +1,4 @@
-.PHONY: all build build-linux-amd64 build-linux-arm64 build-darwin-amd64 build-darwin-arm64 build-windows-amd64 build-windows-arm64 build-all test test-coverage test-quick run run-only run-direct run-port clean docker-build docker-run help deps fmt lint dev bench vuln-check
+.PHONY: all build build-linux-amd64 build-linux-arm64 build-darwin-amd64 build-darwin-arm64 build-windows-amd64 build-windows-arm64 build-all test test-coverage test-quick run run-only run-direct run-port clean help deps fmt lint dev bench vuln-check
 
 # Go parameters
 GO = go
@@ -119,17 +119,6 @@ run-port: build
 	@echo "Starting $(BINARY_NAME) on port $(PORT)..."
 	PORT=$(PORT) $(OUTPUT_PATH)
 
-# Build Docker image
-docker-build:
-	@echo "Building Docker image $(DOCKER_IMAGE)..."
-	docker build --platform linux/amd64 -t $(DOCKER_IMAGE) .
-	@echo "Docker image built: $(DOCKER_IMAGE)"
-
-# Run Docker container
-docker-run:
-	@echo "Running Docker container on port $(PORT)..."
-	docker run -p $(PORT):8080 $(DOCKER_IMAGE)
-
 # Clean build artifacts
 clean:
 	@echo "Cleaning up..."
@@ -193,8 +182,6 @@ help:
 	@echo "  deps                 - Install/update dependencies"
 	@echo "  fmt                  - Format Go code"
 	@echo "  lint                 - Run linter (requires golangci-lint)"
-	@echo "  docker-build         - Build Docker image"
-	@echo "  docker-run           - Run Docker container"
 	@echo "  clean                - Remove build artifacts"
 	@echo "  dev                  - Run in development mode with auto-reload (requires air)"
 	@echo "  test-quick           - Run a single quick test"

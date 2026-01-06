@@ -13,7 +13,7 @@ The service listens on port 8080 (configurable via `PORT` environment variable) 
 - Metadata stripping for reduced file size
 - RESTful API with JSON responses
 - Health check endpoint
-- Comprehensive test coverage
+- Web UI for compression
 
 ## Prerequisites
 
@@ -23,6 +23,7 @@ The service listens on port 8080 (configurable via `PORT` environment variable) 
 ### Installing libvips
 
 **macOS:**
+
 ```bash
 brew install vips
 ```
@@ -53,6 +54,7 @@ make run
 
 # Or build separately
 make build
+
 ./bin/image-compressor-<os>-<arch>
 ```
 
@@ -71,28 +73,10 @@ make build-darwin-amd64     # macOS Intel
 make build-darwin-arm64     # macOS Apple Silicon
 make build-windows-amd64    # Windows AMD64
 make build-windows-arm64    # Windows ARM64
-
-# Build for all platforms at once
-make build-all
 ```
 
 All binaries are placed in the `bin/` directory with the naming pattern: `image-compressor-<os>-<arch>`
 
-### Manual Build
-
-```bash
-# Install dependencies
-go mod download
-
-# Run tests
-go test -v ./...
-
-# Build
-go build -o image-compressor .
-
-# Run
-./image-compressor
-```
 
 ## Usage
 
@@ -173,36 +157,14 @@ Health check endpoint.
 
 The service can be configured using environment variables:
 
+- `HOST` - Hostname to listen on (default: 0.0.0.0)
 - `PORT` - HTTP port to listen on (default: 8080)
 - `LD_LIBRARY_PATH` - Path to shared libraries (automatically set for libvips)
 
 **Example:**
+
 ```bash
 PORT=9090 ./image-compressor
-```
-
-## Docker Support
-
-### Build Docker Image
-
-```bash
-make docker-build
-```
-
-Or manually:
-```bash
-docker build --platform linux/amd64 -t image-compressor:latest .
-```
-
-### Run Docker Container
-
-```bash
-make docker-run
-```
-
-Or manually:
-```bash
-docker run -p 8080:8080 image-compressor:latest
 ```
 
 ## Testing
@@ -237,8 +199,6 @@ make run            # Build and run the application
 make clean          # Remove build artifacts
 make fmt            # Format Go code
 make lint           # Run linter
-make docker-build   # Build Docker image
-make docker-run     # Run Docker container
 ```
 
 ## Limitations
